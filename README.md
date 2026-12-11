@@ -1,5 +1,7 @@
 # SQL-Agent: Natural Language Database Query & Analytics Assistant
 
+**Created by [Keshav Gour](https://github.com/gourkeshav04-commits)**
+
 A Python application that allows non-technical users to query relational databases (MySQL and SQLite) using natural language. It generates optimized SQL queries, enforces read-only execution guardrails, handles runtime self-healing, and produces interactive Plotly charts and data summaries.
 
 ---
@@ -98,8 +100,8 @@ User Query ("Top 5 cities with the highest sales revenue in 2025")
 
 ### 1. Clone & navigate to the project directory:
 ```bash
-git clone <your-repo-url>
-cd text-to-sql-ai-agent
+git clone https://github.com/gourkeshav04-commits/SqlQueryAssitant.git
+cd SqlQueryAssitant
 ```
 
 ### 2. Install dependencies:

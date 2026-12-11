@@ -359,6 +359,9 @@ with st.sidebar:
                 st.session_state["user_query_input"] = item["question"]
                 st.rerun()
 
+    st.divider()
+    st.caption("Created by **Keshav Gour** · [GitHub](https://github.com/gourkeshav04-commits/SqlQueryAssitant)")
+
 
 # ---------------------------------------------------------------------
 # HERO HEADER
@@ -378,6 +381,7 @@ st.markdown(
             <span class="status-pill pill-info">Engine: {engine_label}</span>
             <span class="status-pill pill-safe">Guardrails: Read-Only Enforced</span>
             <span class="status-pill {api_pill_cls}">{api_pill_txt}</span>
+            <span class="status-pill pill-info">Created by Keshav Gour</span>
         </div>
     </div>
     """,
@@ -570,3 +574,6 @@ with tab3:
                 st.info("No tables found in the connected database.")
     except Exception as e:
         st.warning(f"Schema preview currently unavailable: {str(e)}")
+
+st.divider()
+st.caption("SQL Query Assistant · Created by Keshav Gour")
