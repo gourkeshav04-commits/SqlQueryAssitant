@@ -133,16 +133,3 @@ The application will open in your browser at `http://localhost:8501`.
 
 ---
 
-## Interview Preparation Notes (Capgemini Focus)
-
-### Q: Why build a Text-to-SQL agent instead of a standard dashboard?
-> *"Traditional BI dashboards answer predefined questions. When business stakeholders need ad-hoc insights (e.g., 'What were sales in Pune during Diwali for corporate accounts?'), they either need a data analyst to write custom SQL or wait days for a report. A Text-to-SQL agent democratizes database access while maintaining strict security guardrails."*
-
-### Q: How did you ensure database security?
-> *"We implemented a multi-stage validation layer before execution: Regex and AST-level checks ensure the query strictly begins with `SELECT` or `WITH`. Any statement containing destructive keywords like `DROP`, `DELETE`, `UPDATE`, or semicolon-chained statements is intercepted and blocked before hitting the database engine."*
-
-### Q: What is the self-healing loop and how does it work?
-> *"If the database driver throws an operational error (such as a missing table or function mismatch between SQLite and MySQL), the system captures the exact error string, appends it to the previous SQL and schema, and prompts the LLM to inspect the mistake and return a corrected query. This runs up to 3 times automatically."*
-
-### Q: How do you optimize latency and token costs?
-> *"We use Gemini 1.5 Flash, which has sub-second response times and high SQL generation accuracy. The prompt is tightly structured to inject only schema definitions and sample rows without sending entire database tables over the API."*
