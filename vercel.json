@@ -3,7 +3,7 @@
   "functions": {
     "vercel_app.py": {
       "maxDuration": 60,
-      "excludeFiles": "{app.py,.streamlit/**,requirements-streamlit.txt,README.md}"
+      "excludeFiles": "{app.py,.streamlit/**,assets/**,requirements-streamlit.txt,README.md}"
     }
   }
 }
