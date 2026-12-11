@@ -17,7 +17,10 @@ try:
 except ImportError:
     pymysql = None
 
-import google.generativeai as genai
+try:
+    import google.generativeai as genai
+except ImportError:
+    genai = None
 
 
 # Database connection and schema manager
@@ -218,6 +221,8 @@ Requirements:
 
 def call_gemini_with_fallback(prompt: str, temperature: float = 0.1) -> str:
     """Tries generating content with modern Gemini models, falling back automatically if needed."""
+    if genai is None:
+        raise ImportError("google-generativeai package is not installed.")
     models_to_try = [
         "gemini-2.5-flash",
         "gemini-2.0-flash",
@@ -258,6 +263,8 @@ def call_gemini_with_fallback(prompt: str, temperature: float = 0.1) -> str:
 
 def generate_sql_query(user_question: str, schema_context: str, dialect: str, api_key: str, error_feedback: Optional[str] = None, previous_sql: Optional[str] = None) -> str:
     """Calls Gemini API to generate or repair a SQL query."""
+    if genai is None:
+        raise ImportError("google-generativeai package is not installed.")
     genai.configure(api_key=api_key.strip())
 
     system_prompt = SYSTEM_PROMPT_TEMPLATE.format(dialect=dialect.upper(), schema=schema_context)
@@ -354,6 +361,8 @@ def generate_business_summary(user_question: str, sql_query: str, df: pd.DataFra
     """Produces 2-3 concise bullet points summarizing the returned data."""
     if df is None or df.empty:
         return "No records matched your search criteria."
+    if genai is None:
+        return "Summary unavailable: google-generativeai package is not installed."
 
     genai.configure(api_key=api_key.strip())
 

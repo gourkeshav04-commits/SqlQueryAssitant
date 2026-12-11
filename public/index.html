@@ -1,0 +1,1142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SQL Query Assistant · Keshav Gour</title>
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --bg-panel: #111827;
+      --bg-card: rgba(17, 24, 39, 0.85);
+      --border: rgba(148, 163, 184, 0.2);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #6366f1;
+      --primary-hover: #4f46e5;
+      --accent: #06b6d4;
+      --safe-bg: rgba(16, 185, 129, 0.15);
+      --safe-fg: #6ee7b7;
+      --safe-bd: rgba(16, 185, 129, 0.35);
+      --info-bg: rgba(99, 102, 241, 0.16);
+      --info-fg: #a5b4fc;
+      --info-bd: rgba(99, 102, 241, 0.35);
+      --warn-bg: rgba(245, 158, 11, 0.15);
+      --warn-fg: #fcd34d;
+      --warn-bd: rgba(245, 158, 11, 0.35);
+      --err-bg: rgba(239, 68, 68, 0.14);
+      --err-fg: #fca5a5;
+      --err-bd: rgba(239, 68, 68, 0.35);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .app-shell {
+      display: grid;
+      grid-template-columns: 310px 1fr;
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      background: var(--bg-panel);
+      border-right: 1px solid var(--border);
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .sidebar h2 {
+      font-size: 1.05rem;
+      margin: 0;
+      color: var(--text);
+    }
+
+    .sidebar h3 {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin: 0 0 0.5rem 0;
+    }
+
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 0.25rem 0;
+    }
+
+    label {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 0.3rem;
+    }
+
+    input, textarea, select {
+      width: 100%;
+      background: #0f172a;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.55rem 0.75rem;
+      font-size: 0.9rem;
+      font-family: inherit;
+      outline: none;
+    }
+
+    input:focus, textarea:focus, select:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.2);
+    }
+
+    textarea {
+      resize: vertical;
+      font-family: inherit;
+    }
+
+    textarea.code-input {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.86rem;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      padding: 0.55rem 0.9rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #1e293b;
+      color: var(--text);
+      font-size: 0.86rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+      text-align: left;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: #334155;
+      border-color: rgba(148, 163, 184, 0.4);
+    }
+
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      font-weight: 600;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+
+    .btn-full { width: 100%; }
+
+    .btn-sample {
+      justify-content: flex-start;
+      font-size: 0.82rem;
+      padding: 0.45rem 0.65rem;
+      margin-bottom: 0.4rem;
+      background: rgba(15, 23, 42, 0.7);
+    }
+
+    .radio-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+      margin-bottom: 0.6rem;
+    }
+
+    .radio-option {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.88rem;
+      color: var(--text);
+      cursor: pointer;
+      margin: 0;
+    }
+
+    .radio-option input { width: auto; }
+
+    .btn-row {
+      display: flex;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .main {
+      padding: 1.5rem 2rem 2.5rem;
+      max-width: 1400px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .hero-banner {
+      background: linear-gradient(135deg, rgba(99, 102, 241, 0.16), rgba(6, 182, 212, 0.12));
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 14px;
+      padding: 1.25rem 1.5rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .hero-title {
+      font-size: 1.8rem;
+      font-weight: 700;
+      margin: 0 0 0.25rem 0;
+      letter-spacing: -0.02em;
+    }
+
+    .hero-subtitle {
+      color: var(--muted);
+      font-size: 0.95rem;
+      margin: 0 0 0.85rem 0;
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.25rem 0.75rem;
+      border-radius: 999px;
+      font-size: 0.79rem;
+      font-weight: 600;
+      border: 1px solid transparent;
+    }
+
+    .pill-safe { background: var(--safe-bg); color: var(--safe-fg); border-color: var(--safe-bd); }
+    .pill-info { background: var(--info-bg); color: var(--info-fg); border-color: var(--info-bd); }
+    .pill-warn { background: var(--warn-bg); color: var(--warn-fg); border-color: var(--warn-bd); }
+
+    .tabs {
+      display: flex;
+      gap: 0.4rem;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 1.25rem;
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      color: var(--muted);
+      font-size: 0.94rem;
+      font-weight: 600;
+      padding: 0.65rem 1rem;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      color: var(--text);
+      border-bottom-color: var(--primary);
+    }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .alert {
+      padding: 0.75rem 1rem;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      margin: 0.75rem 0;
+      border: 1px solid transparent;
+    }
+
+    .alert-info { background: var(--info-bg); color: var(--info-fg); border-color: var(--info-bd); }
+    .alert-safe { background: var(--safe-bg); color: var(--safe-fg); border-color: var(--safe-bd); }
+    .alert-warn { background: var(--warn-bg); color: var(--warn-fg); border-color: var(--warn-bd); }
+    .alert-err { background: var(--err-bg); color: var(--err-fg); border-color: var(--err-bd); }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 0.75rem;
+      margin: 1rem 0;
+    }
+
+    .kpi-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.75rem 1rem;
+    }
+
+    .kpi-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-bottom: 0.2rem;
+    }
+
+    .kpi-value {
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    details.sql-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.75rem 1rem;
+      margin-bottom: 1rem;
+    }
+
+    details.sql-box summary {
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.92rem;
+    }
+
+    pre.code-block {
+      background: #090e1a;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.85rem 1rem;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.84rem;
+      color: #e2e8f0;
+      margin: 0.75rem 0 0 0;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .split-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.25rem;
+      margin-top: 1rem;
+    }
+
+    .panel-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem;
+      min-width: 0;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .panel-header h3 {
+      margin: 0;
+      font-size: 1.02rem;
+    }
+
+    .table-wrap {
+      max-height: 390px;
+      overflow: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 0.55rem 0.75rem;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    th {
+      background: #0f172a;
+      color: var(--muted);
+      position: sticky;
+      top: 0;
+      font-weight: 600;
+    }
+
+    tr:hover td { background: rgba(99, 102, 241, 0.08); }
+
+    .chart-controls {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.6rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .insights-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--primary);
+      border-radius: 10px;
+      padding: 1rem 1.2rem;
+      margin-top: 1rem;
+      font-size: 0.93rem;
+    }
+
+    .insights-card ul {
+      margin: 0.4rem 0 0 1.15rem;
+      padding: 0;
+    }
+
+    .footer {
+      margin-top: 2rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.82rem;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .footer a, .sidebar-footer a {
+      color: var(--info-fg);
+      text-decoration: none;
+    }
+
+    .sidebar-footer {
+      margin-top: auto;
+      padding-top: 0.75rem;
+      border-top: 1px solid var(--border);
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .hidden { display: none !important; }
+
+    @media (max-width: 1024px) {
+      .app-shell { grid-template-columns: 1fr; }
+      .sidebar { border-right: none; border-bottom: 1px solid var(--border); }
+      .split-grid { grid-template-columns: 1fr; }
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <h2>Database &amp; Settings</h2>
+
+      <div>
+        <label for="apiKeyInput">Google Gemini API Key</label>
+        <input id="apiKeyInput" type="password" placeholder="Enter Gemini API key (or set GEMINI_API_KEY)" />
+        <div id="apiKeyHint" class="alert alert-warn" style="margin-top: 0.5rem; padding: 0.5rem 0.7rem;">
+          Enter your Gemini API Key to enable AI query generation.
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div>
+        <h3>Database Engine</h3>
+        <div class="radio-group">
+          <label class="radio-option">
+            <input type="radio" name="dbEngine" value="sqlite" checked />
+            Built-in SQLite (Demo)
+          </label>
+          <label class="radio-option">
+            <input type="radio" name="dbEngine" value="mysql" />
+            Live MySQL Database
+          </label>
+        </div>
+
+        <div id="sqlitePanel">
+          <div class="alert alert-safe" style="margin-top: 0.3rem; padding: 0.5rem 0.7rem;">
+            Connected to SQLite (<code>company_sales.db</code>)
+          </div>
+          <button id="resetSqliteBtn" class="btn btn-full">Reset / Re-seed SQLite DB</button>
+        </div>
+
+        <div id="mysqlPanel" class="hidden" style="display: flex; flex-direction: column; gap: 0.5rem;">
+          <div>
+            <label for="mysqlHost">Host</label>
+            <input id="mysqlHost" type="text" value="localhost" />
+          </div>
+          <div>
+            <label for="mysqlPort">Port</label>
+            <input id="mysqlPort" type="number" value="3306" />
+          </div>
+          <div>
+            <label for="mysqlUser">Username</label>
+            <input id="mysqlUser" type="text" value="root" />
+          </div>
+          <div>
+            <label for="mysqlPass">Password</label>
+            <input id="mysqlPass" type="password" value="" />
+          </div>
+          <div>
+            <label for="mysqlDb">Database Name</label>
+            <input id="mysqlDb" type="text" value="company_sales" />
+          </div>
+          <div class="btn-row">
+            <button id="testMysqlBtn" class="btn" style="flex: 1;">Test Connection</button>
+            <button id="seedMysqlBtn" class="btn" style="flex: 1;">Seed Tables</button>
+          </div>
+        </div>
+        <div id="dbStatusMsg" class="alert hidden"></div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div>
+        <h3>Sample Questions</h3>
+        <div id="sampleQuestions"></div>
+      </div>
+
+      <div id="historySection" class="hidden">
+        <div class="divider"></div>
+        <h3 style="margin-top: 0.6rem;">Recent Queries</h3>
+        <div id="historyList"></div>
+      </div>
+
+      <div class="sidebar-footer">
+        Created by <strong>Keshav Gour</strong> ·
+        <a href="https://github.com/gourkeshav04-commits/SqlQueryAssitant" target="_blank" rel="noreferrer">GitHub</a>
+      </div>
+    </aside>
+
+    <main class="main">
+      <section class="hero-banner">
+        <div class="hero-title">SQL Query Assistant</div>
+        <div class="hero-subtitle">
+          Ask questions in plain English to generate read-only SQL, explore interactive charts, and inspect live database schemas.
+        </div>
+        <div class="pill-row">
+          <span id="enginePill" class="status-pill pill-info">Engine: SQLITE</span>
+          <span class="status-pill pill-safe">Guardrails: Read-Only Enforced</span>
+          <span id="aiStatusPill" class="status-pill pill-warn">API Key Required</span>
+          <span class="status-pill pill-info">Created by Keshav Gour</span>
+        </div>
+      </section>
+
+      <nav class="tabs">
+        <button class="tab-btn active" data-tab="tabAssistant">Query Assistant</button>
+        <button class="tab-btn" data-tab="tabPlayground">SQL Playground</button>
+        <button class="tab-btn" data-tab="tabSchema">Schema Explorer</button>
+      </nav>
+
+      <!-- TAB 1: QUERY ASSISTANT -->
+      <section id="tabAssistant" class="tab-panel active">
+        <label for="questionInput">Ask a business question in plain English:</label>
+        <textarea id="questionInput" rows="3" placeholder="e.g., Which product category generated the highest total revenue in 2025?"></textarea>
+
+        <div class="btn-row" style="margin-top: 0.75rem;">
+          <button id="runAiBtn" class="btn btn-primary">Run AI Analysis</button>
+          <button id="clearAiBtn" class="btn">Clear</button>
+        </div>
+
+        <div id="aiFeedback"></div>
+        <div id="aiResultContainer" class="hidden"></div>
+      </section>
+
+      <!-- TAB 2: SQL PLAYGROUND -->
+      <section id="tabPlayground" class="tab-panel">
+        <h3 style="margin: 0 0 0.2rem 0;">Interactive SQL Query Editor</h3>
+        <p style="margin: 0 0 0.75rem 0; color: var(--muted); font-size: 0.9rem;">
+          Write read-only SELECT or WITH queries directly to test database performance, joins, or aggregations.
+        </p>
+        <textarea id="customSqlInput" class="code-input" rows="6">SELECT p.category, COUNT(DISTINCT o.order_id) AS total_orders, ROUND(SUM(oi.quantity * oi.item_price), 2) AS total_revenue
+FROM products p
+JOIN order_items oi ON p.product_id = oi.product_id
+JOIN orders o ON oi.order_id = o.order_id
+WHERE o.payment_status = 'Completed'
+GROUP BY p.category
+ORDER BY total_revenue DESC;</textarea>
+
+        <div class="btn-row" style="margin-top: 0.75rem;">
+          <button id="runCustomBtn" class="btn btn-primary">Execute Custom SQL</button>
+          <button id="clearCustomBtn" class="btn">Clear Output</button>
+        </div>
+
+        <div id="customFeedback"></div>
+        <div id="customResultContainer" class="hidden"></div>
+      </section>
+
+      <!-- TAB 3: SCHEMA EXPLORER -->
+      <section id="tabSchema" class="tab-panel">
+        <div class="panel-header">
+          <div>
+            <h3 id="schemaHeading" style="margin: 0;">Schema Structure</h3>
+            <div style="color: var(--muted); font-size: 0.88rem;">
+              Dynamic introspection of tables, column definitions, and live records.
+            </div>
+          </div>
+          <button id="refreshSchemaBtn" class="btn">Refresh Schema</button>
+        </div>
+        <div id="schemaFeedback"></div>
+        <div class="split-grid">
+          <div class="panel-card">
+            <div class="kpi-card" style="margin-bottom: 0.85rem;">
+              <div class="kpi-label">Total Tables</div>
+              <div id="schemaTableCount" class="kpi-value">-</div>
+            </div>
+            <details class="sql-box" open>
+              <summary>Full Schema Definition</summary>
+              <pre id="schemaRawCode" class="code-block">Loading schema...</pre>
+            </details>
+          </div>
+          <div class="panel-card">
+            <div class="panel-header">
+              <h3>Table Preview</h3>
+              <div class="btn-row">
+                <select id="schemaTableSelect" style="width: auto; min-width: 150px;"></select>
+                <select id="schemaLimitSelect" style="width: auto;">
+                  <option value="10" selected>10 rows</option>
+                  <option value="25">25 rows</option>
+                  <option value="50">50 rows</option>
+                </select>
+              </div>
+            </div>
+            <div id="schemaPreviewCaption" style="color: var(--muted); font-size: 0.82rem; margin-bottom: 0.5rem;"></div>
+            <div id="schemaPreviewTable" class="table-wrap"></div>
+          </div>
+        </div>
+      </section>
+
+      <footer class="footer">
+        <span>SQL Query Assistant · Created by <strong>Keshav Gour</strong></span>
+        <a href="https://github.com/gourkeshav04-commits/SqlQueryAssitant" target="_blank" rel="noreferrer">
+          github.com/gourkeshav04-commits/SqlQueryAssitant
+        </a>
+      </footer>
+    </main>
+  </div>
+
+  <script>
+    const SAMPLE_QUERIES = [
+      "Top 5 cities with the highest total sales revenue",
+      "Which product category generated the most revenue?",
+      "Monthly revenue trend across all completed orders",
+      "List top 5 customers with their total spending",
+      "Show all pending orders with total amount above ₹20,000",
+      "Find the average order value by customer segment"
+    ];
+
+    let hasServerEnvKey = false;
+    let queryHistory = [];
+    try {
+      queryHistory = JSON.parse(localStorage.getItem("sqa_history") || "[]");
+    } catch (_) {
+      queryHistory = [];
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function getSelectedEngine() {
+      const checked = document.querySelector('input[name="dbEngine"]:checked');
+      return checked ? checked.value : "sqlite";
+    }
+
+    function getDbConfig() {
+      const dbType = getSelectedEngine();
+      if (dbType === "sqlite") return { db_type: "sqlite" };
+      return {
+        db_type: "mysql",
+        host: document.getElementById("mysqlHost").value.trim() || "localhost",
+        port: Number(document.getElementById("mysqlPort").value || 3306),
+        user: document.getElementById("mysqlUser").value.trim() || "root",
+        password: document.getElementById("mysqlPass").value,
+        database: document.getElementById("mysqlDb").value.trim() || "company_sales"
+      };
+    }
+
+    function updateStatusPills() {
+      const engine = getSelectedEngine().toUpperCase();
+      document.getElementById("enginePill").textContent = `Engine: ${engine}`;
+      const apiKeyVal = document.getElementById("apiKeyInput").value.trim();
+      const ready = Boolean(apiKeyVal || hasServerEnvKey);
+      const pill = document.getElementById("aiStatusPill");
+      const hint = document.getElementById("apiKeyHint");
+      if (ready) {
+        pill.className = "status-pill pill-safe";
+        pill.textContent = "Gemini AI Ready";
+        hint.className = "alert alert-safe";
+        hint.textContent = apiKeyVal
+          ? "Using your API key from this browser session."
+          : "Server GEMINI_API_KEY is configured.";
+      } else {
+        pill.className = "status-pill pill-warn";
+        pill.textContent = "API Key Required";
+        hint.className = "alert alert-warn";
+        hint.textContent = "Enter your Gemini API Key to enable AI query generation.";
+      }
+    }
+
+    function renderSamples() {
+      const container = document.getElementById("sampleQuestions");
+      container.innerHTML = "";
+      SAMPLE_QUERIES.forEach((q) => {
+        const btn = document.createElement("button");
+        btn.className = "btn btn-full btn-sample";
+        btn.textContent = q;
+        btn.onclick = () => {
+          document.getElementById("questionInput").value = q;
+          switchTab("tabAssistant");
+        };
+        container.appendChild(btn);
+      });
+    }
+
+    function renderHistory() {
+      const section = document.getElementById("historySection");
+      const list = document.getElementById("historyList");
+      if (!queryHistory.length) {
+        section.classList.add("hidden");
+        return;
+      }
+      section.classList.remove("hidden");
+      list.innerHTML = "";
+      queryHistory.forEach((item) => {
+        const btn = document.createElement("button");
+        btn.className = "btn btn-full btn-sample";
+        const shortQ = item.question.length > 42 ? item.question.slice(0, 39) + "..." : item.question;
+        btn.textContent = `${shortQ} (${item.rows} rows)`;
+        btn.onclick = () => {
+          document.getElementById("questionInput").value = item.question;
+          switchTab("tabAssistant");
+        };
+        list.appendChild(btn);
+      });
+    }
+
+    function pushHistory(question, rows) {
+      queryHistory = queryHistory.filter((item) => item.question !== question);
+      queryHistory.unshift({ question, rows });
+      queryHistory = queryHistory.slice(0, 8);
+      try {
+        localStorage.setItem("sqa_history", JSON.stringify(queryHistory));
+      } catch (_) {}
+      renderHistory();
+    }
+
+    function switchTab(tabId) {
+      document.querySelectorAll(".tab-btn").forEach((b) => {
+        b.classList.toggle("active", b.dataset.tab === tabId);
+      });
+      document.querySelectorAll(".tab-panel").forEach((p) => {
+        p.classList.toggle("active", p.id === tabId);
+      });
+      if (tabId === "tabSchema") {
+        loadSchema();
+      }
+    }
+
+    function buildTableHtml(columns, rows) {
+      if (!rows.length) {
+        return '<div class="alert alert-info" style="margin: 0.5rem;">Query executed successfully, but returned 0 rows.</div>';
+      }
+      const headers = columns.map((c) => `<th>${escapeHtml(c)}</th>`).join("");
+      const body = rows.map((row) => {
+        const cells = columns.map((c) => `<td>${escapeHtml(row[c] ?? "")}</td>`).join("");
+        return `<tr>${cells}</tr>`;
+      }).join("");
+      return `<table><thead><tr>${headers}</tr></thead><tbody>${body}</tbody></table>`;
+    }
+
+    function downloadCsv(columns, rows, filename) {
+      const escapeCsv = (val) => {
+        const str = String(val ?? "");
+        return /[",\n]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str;
+      };
+      const lines = [columns.map(escapeCsv).join(",")];
+      rows.forEach((row) => {
+        lines.push(columns.map((c) => escapeCsv(row[c])).join(","));
+      });
+      const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function formatInsightsHtml(text) {
+      const lines = String(text || "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      const bullets = lines.filter((l) => /^[-*•]\s+/.test(l));
+      if (bullets.length) {
+        const items = bullets
+          .map((b) => b.replace(/^[-*•]\s+/, ""))
+          .map((b) => `<li>${escapeHtml(b).replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")}</li>`)
+          .join("");
+        return `<ul>${items}</ul>`;
+      }
+      return escapeHtml(text).replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>").replace(/\n/g, "<br/>");
+    }
+
+    function renderPlotlyChart(targetId, data, chartType, xCol, yCol) {
+      const el = document.getElementById(targetId);
+      const cleanRows = data.rows.filter((r) => r[xCol] !== null && r[xCol] !== undefined && r[yCol] !== null && r[yCol] !== undefined);
+      if (!cleanRows.length) {
+        el.innerHTML = '<div class="alert alert-warn">Selected columns contain no plottable values.</div>';
+        return;
+      }
+
+      const xVals = cleanRows.map((r) => r[xCol]);
+      const yVals = cleanRows.map((r) => Number(r[yCol]));
+
+      if (chartType === "donut" && yVals.some((v) => v < 0)) {
+        el.innerHTML = '<div class="alert alert-warn">Donut Chart requires non-negative values. Switch to Bar or Line Chart.</div>';
+        return;
+      }
+
+      let trace;
+      if (chartType === "bar") {
+        trace = { type: "bar", x: xVals, y: yVals, marker: { color: yVals, colorscale: "Viridis" } };
+      } else if (chartType === "line") {
+        trace = { type: "scatter", mode: "lines+markers", x: xVals, y: yVals, line: { color: "#6366f1", width: 2.5 } };
+      } else if (chartType === "area") {
+        trace = { type: "scatter", mode: "lines", fill: "tozeroy", x: xVals, y: yVals, line: { color: "#06b6d4", width: 2 } };
+      } else if (chartType === "donut") {
+        trace = { type: "pie", labels: xVals, values: yVals, hole: 0.45 };
+      } else {
+        trace = { type: "scatter", mode: "markers", x: xVals, y: yVals, marker: { size: 10, color: yVals, colorscale: "Viridis" } };
+      }
+
+      const titleText = chartType === "donut" ? `${yCol} Distribution` : `${yCol} by ${xCol}`;
+      Plotly.newPlot(
+        el,
+        [trace],
+        {
+          title: { text: titleText, font: { color: "#f8fafc", size: 15 } },
+          paper_bgcolor: "rgba(0,0,0,0)",
+          plot_bgcolor: "rgba(15, 23, 42, 0.45)",
+          font: { color: "#cbd5e1" },
+          margin: { l: 48, r: 16, t: 44, b: 48 },
+          xaxis: { gridcolor: "rgba(148,163,184,0.12)" },
+          yaxis: { gridcolor: "rgba(148,163,184,0.12)" }
+        },
+        { responsive: true, displaylogo: false }
+      );
+    }
+
+    function renderAnalysisOutput(containerId, data, options = {}) {
+      const container = document.getElementById(containerId);
+      container.classList.remove("hidden");
+
+      const numCols = data.numeric_columns || [];
+      const catCols = (data.columns || []).filter((c) => !numCols.includes(c));
+      const xChoices = catCols.length ? catCols.concat(numCols) : (data.columns || []);
+      const canPlot = (data.rows || []).length > 0 && (data.columns || []).length >= 2 && numCols.length >= 1;
+
+      const historySteps = (data.history || []).slice(0, -1).map((step) =>
+        `<div><strong>Attempt ${step.attempt} Failed:</strong> <code>${escapeHtml(step.error || "")}</code></div>`
+      ).join("");
+
+      const sqlSection = data.sql ? `
+        <details class="sql-box" open>
+          <summary>View Generated SQL &amp; Execution Trace</summary>
+          <pre class="code-block">${escapeHtml(data.sql)}</pre>
+          ${data.attempts > 1 ? `<div class="alert alert-info">Query auto-corrected after ${data.attempts - 1} retry attempt(s).${historySteps}</div>` : ""}
+        </details>
+      ` : "";
+
+      const chartId = `${containerId}_plot`;
+      const xId = `${containerId}_x`;
+      const yId = `${containerId}_y`;
+      const typeId = `${containerId}_type`;
+      const dlId = `${containerId}_dl`;
+
+      const chartControlsHtml = canPlot ? `
+        <div class="chart-controls">
+          <div>
+            <label for="${typeId}">Chart Type</label>
+            <select id="${typeId}">
+              <option value="bar" selected>Bar Chart</option>
+              <option value="line">Line Chart</option>
+              <option value="area">Area Chart</option>
+              <option value="donut">Donut Chart</option>
+              <option value="scatter">Scatter</option>
+            </select>
+          </div>
+          <div>
+            <label for="${xId}">X-Axis</label>
+            <select id="${xId}">${xChoices.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("")}</select>
+          </div>
+          <div>
+            <label for="${yId}">Y-Axis</label>
+            <select id="${yId}">${numCols.map((c, idx) => `<option value="${escapeHtml(c)}" ${idx === (numCols.length > 1 && xChoices[0] === numCols[0] ? 1 : 0) ? "selected" : ""}>${escapeHtml(c)}</option>`).join("")}</select>
+          </div>
+        </div>
+        <div id="${chartId}" style="width: 100%; height: 350px;"></div>
+      ` : `<div class="alert alert-info">Need at least 2 columns (including 1 numeric column) and 1 row to render a chart.</div>`;
+
+      const summaryHtml = data.summary ? `
+        <div class="insights-card">
+          <strong>Key Takeaways</strong>
+          ${formatInsightsHtml(data.summary)}
+        </div>
+      ` : "";
+
+      container.innerHTML = `
+        <div class="kpi-grid">
+          <div class="kpi-card"><div class="kpi-label">Security</div><div class="kpi-value">Read-Only Safe</div></div>
+          <div class="kpi-card"><div class="kpi-label">Engine</div><div class="kpi-value">${escapeHtml((data.engine || "sqlite").toUpperCase())}</div></div>
+          <div class="kpi-card"><div class="kpi-label">Latency</div><div class="kpi-value">${escapeHtml(data.exec_time_ms)} ms</div></div>
+          <div class="kpi-card"><div class="kpi-label">Rows Returned</div><div class="kpi-value">${Number(data.row_count || 0).toLocaleString()}</div></div>
+          <div class="kpi-card"><div class="kpi-label">Attempts</div><div class="kpi-value">${escapeHtml(data.attempts ?? 1)}</div></div>
+        </div>
+        ${sqlSection}
+        <div class="split-grid">
+          <div class="panel-card">
+            <div class="panel-header">
+              <h3>Query Results</h3>
+              ${data.rows.length ? `<button id="${dlId}" class="btn">Download CSV</button>` : ""}
+            </div>
+            <div class="table-wrap">${buildTableHtml(data.columns, data.rows)}</div>
+          </div>
+          <div class="panel-card">
+            <div class="panel-header">
+              <h3>Visualization</h3>
+            </div>
+            ${chartControlsHtml}
+          </div>
+        </div>
+        ${summaryHtml}
+      `;
+
+      if (data.rows.length && document.getElementById(dlId)) {
+        document.getElementById(dlId).onclick = () =>
+          downloadCsv(data.columns, data.rows, options.csvFilename || "query_results.csv");
+      }
+
+      if (canPlot) {
+        const updateChart = () => {
+          renderPlotlyChart(
+            chartId,
+            data,
+            document.getElementById(typeId).value,
+            document.getElementById(xId).value,
+            document.getElementById(yId).value
+          );
+        };
+        document.getElementById(typeId).onchange = updateChart;
+        document.getElementById(xId).onchange = updateChart;
+        document.getElementById(yId).onchange = updateChart;
+        updateChart();
+      }
+    }
+
+    async function runAiAnalysis() {
+      const question = document.getElementById("questionInput").value.trim();
+      const apiKey = document.getElementById("apiKeyInput").value.trim();
+      const feedback = document.getElementById("aiFeedback");
+      const btn = document.getElementById("runAiBtn");
+
+      feedback.innerHTML = "";
+      if (!question) {
+        feedback.innerHTML = '<div class="alert alert-warn">Please enter a question to analyze.</div>';
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = "Analyzing...";
+      try {
+        const res = await fetch("/api/analyze", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ question, api_key: apiKey, db_config: getDbConfig() })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          const sqlBlock = data.sql ? `<pre class="code-block">${escapeHtml(data.sql)}</pre>` : "";
+          const prefix = data.security_blocked ? "Security Blocked: " : "Error: ";
+          feedback.innerHTML = `<div class="alert alert-err">${escapeHtml(prefix + (data.error || "Request failed"))}</div>${sqlBlock}`;
+          return;
+        }
+        pushHistory(question, data.row_count);
+        renderAnalysisOutput("aiResultContainer", data, { csvFilename: "query_results.csv" });
+      } catch (err) {
+        feedback.innerHTML = `<div class="alert alert-err">${escapeHtml(err.message)}</div>`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Run AI Analysis";
+      }
+    }
+
+    async function runCustomSql() {
+      const sql = document.getElementById("customSqlInput").value.trim();
+      const feedback = document.getElementById("customFeedback");
+      const btn = document.getElementById("runCustomBtn");
+
+      feedback.innerHTML = "";
+      if (!sql) {
+        feedback.innerHTML = '<div class="alert alert-warn">Please enter a SQL query.</div>';
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = "Executing...";
+      try {
+        const res = await fetch("/api/execute", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ sql, db_config: getDbConfig() })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          feedback.innerHTML = `<div class="alert alert-err">${escapeHtml(data.error || "Query failed")}</div>`;
+          return;
+        }
+        renderAnalysisOutput("customResultContainer", data, { csvFilename: "custom_sql_results.csv" });
+      } catch (err) {
+        feedback.innerHTML = `<div class="alert alert-err">${escapeHtml(err.message)}</div>`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Execute Custom SQL";
+      }
+    }
+
+    async function loadSchema() {
+      const feedback = document.getElementById("schemaFeedback");
+      const tableSel = document.getElementById("schemaTableSelect");
+      const limitSel = document.getElementById("schemaLimitSelect");
+      feedback.innerHTML = "";
+      try {
+        const res = await fetch("/api/schema", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            db_config: getDbConfig(),
+            table: tableSel.value || null,
+            limit: Number(limitSel.value || 10)
+          })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          feedback.innerHTML = `<div class="alert alert-err">${escapeHtml(data.error || "Schema unavailable")}</div>`;
+          return;
+        }
+
+        document.getElementById("schemaHeading").textContent = `${data.engine.toUpperCase()} Schema Structure`;
+        document.getElementById("schemaTableCount").textContent = String((data.tables || []).length);
+        document.getElementById("schemaRawCode").textContent = data.raw_schema || "No tables found.";
+
+        const currentTable = data.preview ? data.preview.table : "";
+        tableSel.innerHTML = (data.tables || [])
+          .map((t) => `<option value="${escapeHtml(t)}" ${t === currentTable ? "selected" : ""}>${escapeHtml(t)}</option>`)
+          .join("");
+
+        if (data.preview) {
+          document.getElementById("schemaPreviewCaption").textContent =
+            `Showing ${data.preview.rows.length} row(s) and ${data.preview.columns.length} column(s) from ${data.preview.table}`;
+          document.getElementById("schemaPreviewTable").innerHTML =
+            buildTableHtml(data.preview.columns, data.preview.rows);
+        } else {
+          document.getElementById("schemaPreviewCaption").textContent = "";
+          document.getElementById("schemaPreviewTable").innerHTML = '<div class="alert alert-info">No tables found.</div>';
+        }
+      } catch (err) {
+        feedback.innerHTML = `<div class="alert alert-err">${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    // Event wiring
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.onclick = () => switchTab(btn.dataset.tab);
+    });
+
+    document.querySelectorAll('input[name="dbEngine"]').forEach((radio) => {
+      radio.onchange = () => {
+        const isSqlite = getSelectedEngine() === "sqlite";
+        document.getElementById("sqlitePanel").classList.toggle("hidden", !isSqlite);
+        document.getElementById("mysqlPanel").classList.toggle("hidden", isSqlite);
+        updateStatusPills();
+      };
+    });
+
+    document.getElementById("apiKeyInput").addEventListener("input", updateStatusPills);
+    document.getElementById("runAiBtn").onclick = runAiAnalysis;
+    document.getElementById("clearAiBtn").onclick = () => {
+      document.getElementById("questionInput").value = "";
+      document.getElementById("aiFeedback").innerHTML = "";
+      document.getElementById("aiResultContainer").classList.add("hidden");
+      document.getElementById("aiResultContainer").innerHTML = "";
+    };
+
+    document.getElementById("runCustomBtn").onclick = runCustomSql;
+    document.getElementById("clearCustomBtn").onclick = () => {
+      document.getElementById("customFeedback").innerHTML = "";
+      document.getElementById("customResultContainer").classList.add("hidden");
+      document.getElementById("customResultContainer").innerHTML = "";
+    };
+
+    document.getElementById("refreshSchemaBtn").onclick = loadSchema;
+    document.getElementById("schemaTableSelect").onchange = loadSchema;
+    document.getElementById("schemaLimitSelect").onchange = loadSchema;
+
+    document.getElementById("resetSqliteBtn").onclick = async () => {
+      const msg = document.getElementById("dbStatusMsg");
+      msg.className = "alert alert-info";
+      msg.textContent = "Resetting SQLite demo database...";
+      const res = await fetch("/api/reset-sqlite", { method: "POST" });
+      const data = await res.json();
+      msg.className = `alert ${data.success ? "alert-safe" : "alert-err"}`;
+      msg.textContent = data.message || data.error;
+    };
+
+    async function runMysqlAction(action) {
+      const msg = document.getElementById("dbStatusMsg");
+      msg.className = "alert alert-info";
+      msg.textContent = action === "seed" ? "Seeding MySQL tables..." : "Testing MySQL connection...";
+      const res = await fetch("/api/mysql-action", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action, db_config: getDbConfig() })
+      });
+      const data = await res.json();
+      msg.className = `alert ${data.success ? "alert-safe" : "alert-err"}`;
+      msg.textContent = data.message || data.error;
+    }
+
+    document.getElementById("testMysqlBtn").onclick = () => runMysqlAction("test");
+    document.getElementById("seedMysqlBtn").onclick = () => runMysqlAction("seed");
+
+    renderSamples();
+    renderHistory();
+
+    fetch("/api/health")
+      .then((r) => r.json())
+      .then((d) => {
+        hasServerEnvKey = Boolean(d.has_env_key);
+        updateStatusPills();
+      })
+      .catch(() => updateStatusPills());
+  </script>
+</body>
+</html>

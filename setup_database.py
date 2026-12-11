@@ -82,18 +82,18 @@ SEGMENTS = ["Consumer", "Corporate", "Small Business", "Enterprise"]
 PAYMENT_STATUSES = ["Completed", "Completed", "Completed", "Completed", "Pending", "Failed", "Refunded"]
 
 
-def create_sqlite_database():
+def create_sqlite_database(db_path: str = DB_PATH):
     """Builds and populates company_sales.db SQLite database."""
-    print(f"[+] Initializing SQLite database at: {DB_PATH}")
+    print(f"[+] Initializing SQLite database at: {db_path}")
     
-    if os.path.exists(DB_PATH):
+    if os.path.exists(db_path):
         try:
-            os.remove(DB_PATH)
+            os.remove(db_path)
             print("  - Removed existing database file.")
         except Exception:
             pass
 
-    conn = sqlite3.connect(DB_PATH)
+    conn = sqlite3.connect(db_path)
     cursor = conn.cursor()
 
     # Drop existing tables if present to avoid locks/conflicts

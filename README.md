@@ -105,8 +105,13 @@ cd SqlQueryAssitant
 ```
 
 ### 2. Install dependencies:
+For the web / Vercel app:
 ```bash
 pip install -r requirements.txt
+```
+Or, to run the Streamlit dashboard locally:
+```bash
+pip install -r requirements-streamlit.txt
 ```
 
 ### 3. Set up environment variables:
@@ -117,6 +122,13 @@ GEMINI_API_KEY=your_api_key_here
 *(Get a free API key at [Google AI Studio](https://aistudio.google.com/))*
 
 ### 4. Run the application:
+**Web / Vercel local server:**
+```bash
+python vercel_app.py
+```
+Then open `http://127.0.0.1:5000`.
+
+**Streamlit dashboard:**
 ```bash
 streamlit run app.py
 ```
